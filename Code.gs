@@ -38,6 +38,10 @@ function ouiNon_(v) {
   return v === true || v === 'Oui' ? 'Oui' : 'Non';
 }
 
+function nomComplet_(p) {
+  return p.prenom + ' ' + p.nom;
+}
+
 /** Lit l'onglet Invités et renvoie la liste des personnes (colonnes repérées par leur en-tête). */
 function readInvites_() {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_INVITES);
@@ -73,21 +77,23 @@ function foyerView_(invites, foyer) {
   const rep = sh.getDataRange().getValues().slice(1).filter(r => String(r[1]) === foyer);
   const toObj = r => ({
     type: r[2], prenom: r[3], nom: r[4], categorie: r[5],
-    samedi: r[6] === 'Oui', dimanche: r[7] === 'Oui', regime: r[8], allergies: r[9],
+    samedi: r[6] === 'Oui', dimanche: r[7] === 'Oui', regime: r[8], allergies: r[9], de: r[11],
   });
   const existing = rep.map(toObj);
   const message = (rep.find(r => r[10]) || [])[10] || '';
   return {
     foyer: foyer,
-    plusUn: membres.some(m => m.plusUn),
     enfantsAutorises: membres.some(m => m.enfants),
     brunch: membres.some(m => m.brunch),
     dejaRepondu: rep.length > 0,
     membres: membres.map(m => {
       const e = existing.find(x => x.type === 'Invité' && x.prenom === m.prenom && x.nom === m.nom);
-      return { prenom: m.prenom, nom: m.nom, categorie: m.categorie, reponse: e || null };
+      const a = m.plusUn ? existing.find(x => x.type === 'Accompagnant' && x.de === nomComplet_(m)) : null;
+      return {
+        prenom: m.prenom, nom: m.nom, categorie: m.categorie, plusUn: m.plusUn,
+        reponse: e || null, accompagnant: a || null,
+      };
     }),
-    accompagnant: existing.find(x => x.type === 'Accompagnant') || null,
     enfants: existing.filter(x => x.type === 'Enfant'),
     message: message,
   };
@@ -149,7 +155,6 @@ function doPost(e) {
     if (!autorise) return json_({ ok: false, erreur: 'Accès refusé.' });
 
     const brunch = membres.some(m => m.brunch);
-    const plusUn = membres.some(m => m.plusUn);
     const enfantsOk = membres.some(m => m.enfants);
     const dim = v => (brunch ? ouiNon_(v) : '');
     const now = new Date();
@@ -161,22 +166,26 @@ function doPost(e) {
       const p = membres.find(x => x.prenom === m.prenom && x.nom === m.nom);
       if (!p) return;
       rows.push([now, data.foyer, 'Invité', p.prenom, p.nom, p.categorie,
-        ouiNon_(m.samedi), dim(m.dimanche), clean_(m.regime), clean_(m.allergies), '']);
+        ouiNon_(m.samedi), dim(m.dimanche), clean_(m.regime), clean_(m.allergies), '', '']);
     });
 
-    // Accompagnant : seulement si +1 autorisé.
-    const a = data.accompagnant;
-    if (plusUn && a && clean_(a.prenom)) {
+    // Accompagnants : un au plus par membre ayant le +1 autorisé, rattaché à ce membre.
+    const hotes = new Set();
+    (data.accompagnants || []).forEach(a => {
+      const de = a.de || {};
+      const hote = membres.find(p => p.plusUn && p.prenom === de.prenom && p.nom === de.nom);
+      if (!hote || hotes.has(hote) || !clean_(a.prenom)) return;
+      hotes.add(hote);
       rows.push([now, data.foyer, 'Accompagnant', clean_(a.prenom), clean_(a.nom), 'Adulte',
-        ouiNon_(a.samedi), dim(a.dimanche), clean_(a.regime), clean_(a.allergies), '']);
-    }
+        ouiNon_(a.samedi), dim(a.dimanche), clean_(a.regime), clean_(a.allergies), '', nomComplet_(hote)]);
+    });
 
     // Enfants : seulement si autorisés, catégorie imposée.
     if (enfantsOk) {
       (data.enfants || []).slice(0, MAX_ENFANTS).forEach(k => {
         if (!clean_(k.prenom) || !CATEGORIES_ENFANT.includes(k.categorie)) return;
         rows.push([now, data.foyer, 'Enfant', clean_(k.prenom), clean_(k.nom), k.categorie,
-          ouiNon_(k.samedi), dim(k.dimanche), clean_(k.regime), clean_(k.allergies), '']);
+          ouiNon_(k.samedi), dim(k.dimanche), clean_(k.regime), clean_(k.allergies), '', '']);
       });
     }
 
