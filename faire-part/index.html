@@ -10,9 +10,9 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="preload" as="image" href="papier.webp">
-<link rel="preload" as="image" href="exterieur.webp">
-<link rel="preload" as="image" href="interieur.webp">
+<link rel="preload" as="image" href="centre.webp">
+<link rel="preload" as="image" href="volet-gauche-verso.webp">
+<link rel="preload" as="image" href="volet-droit-verso.webp">
 <link rel="preload" as="font" type="font/woff2" href="crimson-pro-italique.woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
 <style>
@@ -27,6 +27,7 @@
     --encre: #636855;
     --axe: .349;             /* Crimson Pro: baseline below the middle of its line box, in em */
     --duree: 1.2s;
+    --ombre: rgba(50, 42, 30, .35); --ombre-diffuse: rgba(50, 42, 30, .22);
     /* Small screens: one flap fills the width and the rest scrolls; the closed card is shrunk to fit. */
     --mm: min(100vw / 121, 4.2px);
     --echelle-fermee: .7;
@@ -39,56 +40,50 @@
   main { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding: 16px 0 32px; }
   .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .scene {
-    position: relative; display: flex; flex: none; overflow-x: auto; padding-block: 40px;
-    scroll-snap-type: x mandatory; height: calc(var(--mm) * 147 + 80px);
-    transition: height var(--duree);
-  }
-  .scene.fermee { overflow-x: hidden; scroll-snap-type: none; height: calc(var(--mm) * 147 * var(--echelle-fermee) + 80px); cursor: pointer; }
+  .scene { position: relative; display: flex; flex: none; overflow-x: auto; padding-block: 40px; scroll-snap-type: x mandatory; }
+  .scene.fermee { overflow-x: hidden; scroll-snap-type: none; cursor: pointer; }
   .carte {
     position: relative; flex: none; margin-inline: auto;
     width: calc(var(--mm) * 377); height: calc(var(--mm) * 147);
-    transform-origin: top center; transition: transform var(--duree);
-    /* One shadow for the whole silhouette: open, the card is a single scored sheet. */
-    filter: drop-shadow(0 calc(var(--mm) * .3) calc(var(--mm) * .5) rgba(50, 42, 30, .35)) drop-shadow(0 calc(var(--mm) * 2.5) calc(var(--mm) * 5) rgba(50, 42, 30, .22));
+    transition: transform var(--duree);
     color: var(--encre); font: italic 300 calc(var(--mm) * var(--corps))/1.2 "Crimson Pro", Georgia, serif;
     -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   }
   .fermee .carte { transform: scale(var(--echelle-fermee)); }
 
+  /*
+    Every face is a single image with its paper, print, die cut and shadow baked in, so that
+    folding only moves layers: nothing is repainted during the animation.
+  */
+  .centre, .face { background: 0 0 / 100% 100% no-repeat; }
   .centre, .volet { position: absolute; top: 0; height: 100%; scroll-snap-align: center; }
-  .centre { left: calc(var(--mm) * 115); width: calc(var(--mm) * 147); }
-  .volet { width: calc(var(--mm) * 115); transform-style: preserve-3d; transition: transform var(--duree) cubic-bezier(.45, 0, .25, 1); }
+  .centre {
+    left: calc(var(--mm) * 115); width: calc(var(--mm) * 147); background-image: url(centre.webp);
+    box-shadow: 0 calc(var(--mm) * .3) calc(var(--mm) * 1) var(--ombre), 0 calc(var(--mm) * 2) calc(var(--mm) * 7) var(--ombre-diffuse);
+  }
+  .volet {
+    width: calc(var(--mm) * 115); transform-style: preserve-3d;
+    transform: perspective(calc(var(--mm) * 700)) rotateY(var(--angle, 0deg));
+    transition: transform var(--duree) cubic-bezier(.45, 0, .25, 1);
+  }
   /* The left flap carries the cover: it closes last and opens first. */
   .gauche { left: 0; z-index: 2; transform-origin: right center; transition-delay: .35s; }
   .droit { left: calc(var(--mm) * 262); z-index: 1; transform-origin: left center; transition-delay: .6s; }
-  .fermee .gauche { transform: perspective(calc(var(--mm) * 700)) rotateY(180deg); transition-delay: .25s; }
-  .fermee .droit { transform: perspective(calc(var(--mm) * 700)) rotateY(-180deg); transition-delay: 0s; }
-
-  /* A face: paper, the printed layer of its side of the sheet at offset --x, and the score line of its fold. */
+  .fermee .gauche { --angle: 180deg; transition-delay: .25s; }
+  .fermee .droit { --angle: -180deg; transition-delay: 0s; }
   .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-  .face, .centre { isolation: isolate; }
-  .papier { position: absolute; inset: 0; z-index: -1; }
-  .papier::before {
-    content: ""; position: absolute; inset: 0;
-    background-image: var(--pli), var(--calque), url(papier.webp);
-    background-size: 100% 100%, calc(var(--mm) * 377) calc(var(--mm) * 147), calc(var(--mm) * 381) calc(var(--mm) * 151);
-    background-position: 0 0, calc(var(--mm) * -1 * var(--x)) 0, calc(var(--mm) * (-2 - var(--x))) calc(var(--mm) * -2);
-    background-repeat: no-repeat;
+  .verso { transform: rotateY(180deg); }
+  .gauche .recto { background-image: url(volet-gauche-recto.webp); }
+  .gauche .verso { background-image: url(volet-gauche-verso.webp); }
+  .droit .recto { background-image: url(volet-droit-recto.webp); }
+  .droit .verso { background-image: url(volet-droit-verso.webp); }
+
+  /* Shadow of the flaps lying open on the table, shown once they have landed; the central panel casts its own. */
+  .ombre {
+    position: absolute; inset: calc(var(--mm) * -9) 0; background: url(ombre.webp) 0 0 / 100% 100% no-repeat;
+    pointer-events: none; transition: opacity .4s calc(var(--duree) + .4s);
   }
-  .recto, .centre { --calque: url(interieur.webp); }
-  .verso { --calque: url(exterieur.webp); transform: rotateY(180deg); }
-  /* Folded flaps are separate layers again: each casts its shadow on what lies below. */
-  .verso .papier { filter: drop-shadow(0 calc(var(--mm) * .3) calc(var(--mm) * .9) rgba(50, 42, 30, .42)); }
-  .centre { --x: 115; --pli: linear-gradient(to right, rgba(50, 42, 30, .16), rgba(255, 255, 255, .2) .5%, transparent 1.6%, transparent 98.4%, rgba(255, 255, 255, .2) 99.5%, rgba(50, 42, 30, .16)); }
-  .gauche .recto { --x: 0; }
-  .droit .recto { --x: 262; }
-  .gauche .verso { --x: 262; }
-  .droit .verso { --x: 0; }
-  .charniere-droite { --pli: linear-gradient(to left, rgba(50, 42, 30, .16), transparent 1.5%); }
-  .charniere-gauche { --pli: linear-gradient(to right, rgba(50, 42, 30, .16), transparent 1.5%); }
-  .charniere-droite .papier::before { clip-path: url(#decoupe-charniere-droite); }
-  .charniere-gauche .papier::before { clip-path: url(#decoupe-charniere-gauche); }
+  .fermee .ombre { opacity: 0; transition: opacity .2s; }
 
   /* Whatever the closed card hides must not be reachable. */
   .fermee .recto, .fermee .annonce { visibility: hidden; transition: visibility 0s calc(var(--duree) + .3s); }
@@ -97,7 +92,6 @@
   .ruban {
     position: absolute; z-index: 3; left: calc(var(--mm) * 114.4); top: calc(var(--mm) * 64); width: calc(var(--mm) * 148.2);
     pointer-events: none; opacity: 0; transform: translateY(calc(var(--mm) * 10)) scale(1.05);
-    filter: drop-shadow(0 calc(var(--mm) * .6) calc(var(--mm) * .8) rgba(40, 50, 45, .35));
     transition: opacity .45s, transform .45s;
   }
   .fermee .ruban { opacity: 1; transform: none; transition-delay: calc(var(--duree) + .25s); }
@@ -143,25 +137,16 @@
   }
   @media (prefers-reduced-motion: reduce) {
     :root { --duree: 0s; }
-    .volet, .ruban { transition: none; }
+    .volet, .ruban, .ombre { transition: none; }
   }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <!-- Die-cut outline of a flap, from the printer's cutting path (115 × 147 mm box). -->
-  <clipPath id="decoupe-charniere-droite" clipPathUnits="objectBoundingBox">
-    <path d="M1 1H0V.9995C.194 .3769 .9595 .0918 1 .0771Z"/>
-  </clipPath>
-  <clipPath id="decoupe-charniere-gauche" clipPathUnits="objectBoundingBox">
-    <path d="M0 1H1V.9995C.806 .3769 .0405 .0918 0 .0771Z"/>
-  </clipPath>
-</svg>
 <main>
   <div class="scene" id="scene">
     <article class="carte" id="carte">
+      <div class="ombre"></div>
       <section class="centre">
-        <div class="papier"></div>
         <h1 class="lecteur">Océane &amp; Tim</h1>
         <div class="texte annonce">
           <p>Océane et Tim ont le plaisir de vous annoncer leur mariage, le samedi 10&nbsp;avril&nbsp;2027,<br>
@@ -174,20 +159,18 @@
       </section>
 
       <section class="volet droit">
-        <div class="face recto charniere-gauche">
-          <div class="papier"></div>
+        <div class="face recto">
           <ul class="programme">
             <li style="--y: 76.6"><span class="heure">15h45</span><span>Cérémonie civile</span></li>
             <li style="--y: 94.6"><span class="heure">18h</span><span>Vin d’honneur</span></li>
             <li style="--y: 116.7"><span class="heure">20h</span><span>Dîner</span></li>
           </ul>
         </div>
-        <div class="face verso charniere-droite" aria-hidden="true"><div class="papier"></div></div>
+        <div class="face verso" aria-hidden="true"></div>
       </section>
 
       <section class="volet gauche">
-        <div class="face recto charniere-droite">
-          <div class="papier"></div>
+        <div class="face recto">
           <div class="texte pratique">
             <p>Vous êtes chaleureusement invités<br>au dîner qui sera servi<br>à la Ferme du Manet.</p>
             <p>RSVP avant le 28/02/2027 sur<br><a class="adresse-web" href="../">mariage.oceane-et-tim.fr</a></p>
@@ -195,7 +178,7 @@
           </div>
           <a class="qr" href="../" aria-label="Confirmer ma présence"></a>
         </div>
-        <div class="face verso charniere-gauche" aria-hidden="true"><div class="papier"></div></div>
+        <div class="face verso" aria-hidden="true"></div>
       </section>
 
       <img class="ruban" src="ruban.webp" alt="">
