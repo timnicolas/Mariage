@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Faire-part · Océane & Tim</title>
+<meta property="og:title" content="Océane & Tim · 10 avril 2027">
+<meta property="og:description" content="Nous avons le plaisir de vous annoncer notre mariage, le samedi 10 avril 2027.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" as="image" href="papier.webp">
+<link rel="preload" as="image" href="exterieur.webp">
+<link rel="preload" as="image" href="interieur.webp">
+<link rel="preload" as="font" type="font/woff2" href="crimson-pro-italique.woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<style>
+  @font-face { font-family: "Crimson Pro"; font-style: italic; font-weight: 200 900; font-display: swap; src: url(crimson-pro-italique.woff2) format("woff2"); }
+  @font-face { font-family: "Crimson Pro"; font-style: normal; font-weight: 200 900; font-display: swap; src: url(crimson-pro-romain.woff2) format("woff2"); }
+
+  /*
+    The card is laid out in millimetres of the printed sheet (377 × 147 mm: two 115 mm flaps
+    around a 147 mm panel). --mm is the on-screen size of one of them.
+  */
+  :root {
+    --encre: #636855;
+    --axe: .349;             /* Crimson Pro: baseline below the middle of its line box, in em */
+    --duree: 1.2s;
+    /* Small screens: one flap fills the width and the rest scrolls; the closed card is shrunk to fit. */
+    --mm: min(100vw / 121, 4.2px);
+    --echelle-fermee: .7;
+    --corps: 4.4;            /* body text size, in mm */
+  }
+  @media (min-width: 1200px) {
+    :root { --mm: calc(min(100vw - 48px, 1400px) / 377); --echelle-fermee: 1; --corps: 4.25; }
+  }
+  body { min-height: 100svh; background: radial-gradient(120% 90% at 50% 30%, #e7e0d4, #d3cbbd); }
+  main { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding: 16px 0 32px; }
+  .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .scene {
+    position: relative; display: flex; flex: none; overflow-x: auto; padding-block: 40px;
+    scroll-snap-type: x mandatory; height: calc(var(--mm) * 147 + 80px);
+    transition: height var(--duree);
+  }
+  .scene.fermee { overflow-x: hidden; scroll-snap-type: none; height: calc(var(--mm) * 147 * var(--echelle-fermee) + 80px); cursor: pointer; }
+  .carte {
+    position: relative; flex: none; margin-inline: auto;
+    width: calc(var(--mm) * 377); height: calc(var(--mm) * 147);
+    transform-origin: top center; transition: transform var(--duree);
+    /* One shadow for the whole silhouette: open, the card is a single scored sheet. */
+    filter: drop-shadow(0 calc(var(--mm) * .3) calc(var(--mm) * .5) rgba(50, 42, 30, .35)) drop-shadow(0 calc(var(--mm) * 2.5) calc(var(--mm) * 5) rgba(50, 42, 30, .22));
+    color: var(--encre); font: italic 300 calc(var(--mm) * var(--corps))/1.2 "Crimson Pro", Georgia, serif;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  }
+  .fermee .carte { transform: scale(var(--echelle-fermee)); }
+
+  .centre, .volet { position: absolute; top: 0; height: 100%; scroll-snap-align: center; }
+  .centre { left: calc(var(--mm) * 115); width: calc(var(--mm) * 147); }
+  .volet { width: calc(var(--mm) * 115); transform-style: preserve-3d; transition: transform var(--duree) cubic-bezier(.45, 0, .25, 1); }
+  /* The left flap carries the cover: it closes last and opens first. */
+  .gauche { left: 0; z-index: 2; transform-origin: right center; transition-delay: .35s; }
+  .droit { left: calc(var(--mm) * 262); z-index: 1; transform-origin: left center; transition-delay: .6s; }
+  .fermee .gauche { transform: perspective(calc(var(--mm) * 700)) rotateY(180deg); transition-delay: .25s; }
+  .fermee .droit { transform: perspective(calc(var(--mm) * 700)) rotateY(-180deg); transition-delay: 0s; }
+
+  /* A face: paper, the printed layer of its side of the sheet at offset --x, and the score line of its fold. */
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .face, .centre { isolation: isolate; }
+  .papier { position: absolute; inset: 0; z-index: -1; }
+  .papier::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: var(--pli), var(--calque), url(papier.webp);
+    background-size: 100% 100%, calc(var(--mm) * 377) calc(var(--mm) * 147), calc(var(--mm) * 381) calc(var(--mm) * 151);
+    background-position: 0 0, calc(var(--mm) * -1 * var(--x)) 0, calc(var(--mm) * (-2 - var(--x))) calc(var(--mm) * -2);
+    background-repeat: no-repeat;
+  }
+  .recto, .centre { --calque: url(interieur.webp); }
+  .verso { --calque: url(exterieur.webp); transform: rotateY(180deg); }
+  /* Folded flaps are separate layers again: each casts its shadow on what lies below. */
+  .verso .papier { filter: drop-shadow(0 calc(var(--mm) * .3) calc(var(--mm) * .9) rgba(50, 42, 30, .42)); }
+  .centre { --x: 115; --pli: linear-gradient(to right, rgba(50, 42, 30, .16), rgba(255, 255, 255, .2) .5%, transparent 1.6%, transparent 98.4%, rgba(255, 255, 255, .2) 99.5%, rgba(50, 42, 30, .16)); }
+  .gauche .recto { --x: 0; }
+  .droit .recto { --x: 262; }
+  .gauche .verso { --x: 262; }
+  .droit .verso { --x: 0; }
+  .charniere-droite { --pli: linear-gradient(to left, rgba(50, 42, 30, .16), transparent 1.5%); }
+  .charniere-gauche { --pli: linear-gradient(to right, rgba(50, 42, 30, .16), transparent 1.5%); }
+  .charniere-droite .papier::before { clip-path: url(#decoupe-charniere-droite); }
+  .charniere-gauche .papier::before { clip-path: url(#decoupe-charniere-gauche); }
+
+  /* Whatever the closed card hides must not be reachable. */
+  .fermee .recto, .fermee .annonce { visibility: hidden; transition: visibility 0s calc(var(--duree) + .3s); }
+
+  /* The ribbon is tied around the closed card and slips off before it opens. */
+  .ruban {
+    position: absolute; z-index: 3; left: calc(var(--mm) * 114.4); top: calc(var(--mm) * 64); width: calc(var(--mm) * 148.2);
+    pointer-events: none; opacity: 0; transform: translateY(calc(var(--mm) * 10)) scale(1.05);
+    filter: drop-shadow(0 calc(var(--mm) * .6) calc(var(--mm) * .8) rgba(40, 50, 45, .35));
+    transition: opacity .45s, transform .45s;
+  }
+  .fermee .ruban { opacity: 1; transform: none; transition-delay: calc(var(--duree) + .25s); }
+
+  /* Text sits on the baselines of the printed card: --y is the first baseline of a block, in mm. */
+  .texte { position: absolute; top: calc(var(--mm) * (var(--y) - var(--corps) * (.6 + var(--axe)))); margin: 0; }
+  .texte p { margin: 0 0 var(--interligne, 1.2em); }
+  .texte p:last-child { margin-bottom: 0; }
+  .texte a { color: inherit; text-decoration: none; }
+  .texte a:hover, .texte a:focus-visible, .texte a.adresse-web { text-decoration: underline .04em; text-underline-offset: .18em; }
+  .annonce { --y: 93.3; left: calc(var(--mm) * 4); width: calc(var(--mm) * 139); text-align: center; white-space: nowrap; }
+  .signature { display: block; }
+  .pratique { --y: 95.9; left: calc(var(--mm) * 31.9); width: calc(var(--mm) * 70.7); text-align: right; }
+  .qr { position: absolute; left: calc(var(--mm) * 21.2); top: calc(var(--mm) * 108.1); width: calc(var(--mm) * 26.6); aspect-ratio: 1; }
+  .programme { --ligne: 5.65; --heure: calc(var(--corps) * 10 / 11); margin: 0; padding: 0; list-style: none; }
+  .programme li {
+    position: absolute; left: calc(var(--mm) * 2.4); width: calc(var(--mm) * 26.9); text-align: right;
+    top: calc(var(--mm) * (var(--y) - var(--ligne) / 2 - var(--axe) * var(--heure))); line-height: calc(var(--mm) * var(--ligne));
+  }
+  .programme span { display: block; font-size: calc(var(--mm) * var(--corps) * 9 / 11); }
+  .programme .heure { font-style: normal; font-size: calc(var(--mm) * var(--heure)); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 4px 20px 0; }
+  .indice { margin: 14px 20px 0; text-align: center; color: var(--gris); font-size: 15px; }
+  .fermee ~ .indice { visibility: hidden; }
+
+  /* Small screens: the announcement is set larger and re-wrapped, centred under the title in the part of the panel that fits the screen. */
+  @media (max-width: 1199px) {
+    .annonce {
+      --corps: 5.3; --interligne: .85em;
+      top: calc(var(--mm) * 47); bottom: calc(var(--mm) * 7); left: calc(var(--mm) * 18); width: calc(var(--mm) * 111);
+      display: flex; flex-direction: column; justify-content: center;
+      font-size: calc(var(--mm) * var(--corps)); line-height: 1.4; white-space: normal; text-wrap: balance;
+    }
+    .annonce br { display: none; }
+    .pratique { --y: 96.3; --interligne: .5em; }
+  }
+  @media (min-width: 1200px) {
+    .indice { display: none; }
+  }
+  @media (pointer: coarse) {
+    .scene { scrollbar-width: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --duree: 0s; }
+    .volet, .ruban { transition: none; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Die-cut outline of a flap, from the printer's cutting path (115 × 147 mm box). -->
+  <clipPath id="decoupe-charniere-droite" clipPathUnits="objectBoundingBox">
+    <path d="M1 1H0V.9995C.194 .3769 .9595 .0918 1 .0771Z"/>
+  </clipPath>
+  <clipPath id="decoupe-charniere-gauche" clipPathUnits="objectBoundingBox">
+    <path d="M0 1H1V.9995C.806 .3769 .0405 .0918 0 .0771Z"/>
+  </clipPath>
+</svg>
+<main>
+  <div class="scene" id="scene">
+    <article class="carte" id="carte">
+      <section class="centre">
+        <div class="papier"></div>
+        <h1 class="lecteur">Océane &amp; Tim</h1>
+        <div class="texte annonce">
+          <p>Océane et Tim ont le plaisir de vous annoncer leur mariage, le samedi 10&nbsp;avril&nbsp;2027,<br>
+            et seraient heureux de vous compter parmi eux.</p>
+          <p>À l’issue de la cérémonie à la <a href="https://www.google.com/maps/search/?api=1&amp;query=Mairie+66+rue+de+la+Mare-aux-Carats+78180+Montigny-le-Bretonneux" target="_blank" rel="noopener">mairie de Montigny-le-Bretonneux</a>, la suite des festivités<br>
+            se déroulera à la Ferme du Manet.</p>
+          <p>On a hâte de partager cette journée avec vous.
+            <span class="signature">Océane et Tim</span></p>
+        </div>
+      </section>
+
+      <section class="volet droit">
+        <div class="face recto charniere-gauche">
+          <div class="papier"></div>
+          <ul class="programme">
+            <li style="--y: 76.6"><span class="heure">15h45</span><span>Cérémonie civile</span></li>
+            <li style="--y: 94.6"><span class="heure">18h</span><span>Vin d’honneur</span></li>
+            <li style="--y: 116.7"><span class="heure">20h</span><span>Dîner</span></li>
+          </ul>
+        </div>
+        <div class="face verso charniere-droite" aria-hidden="true"><div class="papier"></div></div>
+      </section>
+
+      <section class="volet gauche">
+        <div class="face recto charniere-droite">
+          <div class="papier"></div>
+          <div class="texte pratique">
+            <p>Vous êtes chaleureusement invités<br>au dîner qui sera servi<br>à la Ferme du Manet.</p>
+            <p>RSVP avant le 28/02/2027 sur<br><a class="adresse-web" href="../">mariage.oceane-et-tim.fr</a></p>
+            <p><a href="https://www.google.com/maps/search/?api=1&amp;query=Ferme+du+Manet+78180+Montigny-le-Bretonneux" target="_blank" rel="noopener">Ferme du Manet<br>61 Avenue du Manet<br>78180, Montigny-le-Bretonneux</a></p>
+          </div>
+          <a class="qr" href="../" aria-label="Confirmer ma présence"></a>
+        </div>
+        <div class="face verso charniere-gauche" aria-hidden="true"><div class="papier"></div></div>
+      </section>
+
+      <img class="ruban" src="ruban.webp" alt="">
+    </article>
+  </div>
+  <p class="actions">
+    <button type="button" class="secondaire" id="btn-plier">Refermer</button>
+    <a class="bouton" href="../">Confirmer ma présence</a>
+  </p>
+  <p class="indice">Faites défiler la carte pour voir les volets.</p>
+</main>
+<script>
+const scene = document.getElementById('scene');
+const carte = document.getElementById('carte');
+const btnPlier = document.getElementById('btn-plier');
+const DEFILEMENT_ANIME = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
+// Keeps the central panel in the middle of the screen when the card is wider than it.
+function centrer(behavior) {
+  scene.scrollTo({ left: carte.offsetLeft + (carte.offsetWidth - scene.clientWidth) / 2, behavior });
+}
+
+function plier(fermee) {
+  scene.classList.toggle('fermee', fermee);
+  btnPlier.textContent = fermee ? 'Ouvrir le faire-part' : 'Refermer';
+}
+
+btnPlier.onclick = () => {
+  plier(!scene.classList.contains('fermee'));
+  centrer(DEFILEMENT_ANIME);
+};
+scene.addEventListener('click', () => { if (scene.classList.contains('fermee')) plier(false); });
+window.addEventListener('resize', () => { if (scene.classList.contains('fermee')) centrer(); });
+plier(true);
+centrer();
+</script>
+</body>
+</html>

@@ -7,16 +7,8 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
 <style>
-  :root {
-    --vert: #45605a; --vert-clair: #e7efe9; --texte: #2b2b2b; --gris: #6b6b6b;
-    --bord: #d9d4cc; --fond: #faf8f4; --erreur: #a33a2b;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--fond); color: var(--texte);
-    font: 17px/1.5 Georgia, "Times New Roman", serif;
-  }
   main { position: relative; max-width: 560px; margin: 0 auto; padding: 32px 20px 64px; }
   h1 { font-weight: normal; font-size: 30px; margin: 0 0 4px; color: var(--vert); text-align: center; }
   .sous-titre { text-align: center; color: var(--gris); margin: 0 0 32px; }
@@ -27,12 +19,6 @@
     border: 1px solid var(--bord); border-radius: 6px; background: #fff; color: var(--texte);
   }
   textarea { min-height: 80px; resize: vertical; }
-  button {
-    font: inherit; font-size: 16px; padding: 11px 20px; border-radius: 6px;
-    border: 1px solid var(--vert); background: var(--vert); color: #fff; cursor: pointer;
-  }
-  button.secondaire { background: #fff; color: var(--vert); }
-  button:disabled { opacity: .6; cursor: wait; }
   .ligne { display: flex; gap: 10px; align-items: flex-end; }
   .ligne > * { flex: 1; }
   .carte { background: #fff; border: 1px solid var(--bord); border-radius: 8px; padding: 16px; margin: 12px 0; }
@@ -57,12 +43,7 @@
   .carte.manquant .a-completer { display: block; }
   .cadeau { margin-top: 32px; padding: 18px; border: 1px dashed var(--vert); border-radius: 8px; text-align: center; }
   .cadeau p { margin: 0 0 12px; }
-  a.bouton {
-    display: inline-block; text-decoration: none; font-size: 16px; padding: 11px 20px; border-radius: 6px;
-    border: 1px solid var(--vert); background: var(--vert); color: #fff;
-  }
-  a.bouton.secondaire { background: #fff; color: var(--vert); }
-  a.bouton svg { width: 20px; height: 20px; vertical-align: -4px; margin-right: 8px; fill: currentColor; }
+  .faire-part { margin: 32px 0 0; text-align: center; }
   .communaute { margin-top: 32px; padding: 18px; border-radius: 8px; background: var(--vert-clair); text-align: center; }
   .communaute p { margin: 0 0 12px; }
   .centre { text-align: center; }
@@ -183,6 +164,7 @@
     <p class="lieu">Ferme du Manet, 78180 Montigny-le-Bretonneux ·
       <a href="https://www.google.com/maps/search/?api=1&amp;query=Ferme+du+Manet+78180+Montigny-le-Bretonneux" target="_blank" rel="noopener">Itinéraire</a></p>
   </section>
+  <p class="faire-part"><a class="bouton secondaire" href="faire-part/">Voir le faire-part</a></p>
 </main>
 
 <dialog id="partage" aria-labelledby="titre-partage">

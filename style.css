@@ -1,0 +1,22 @@
+/* Shared base for every page of the site. */
+:root {
+  --vert: #45605a; --vert-clair: #e7efe9; --texte: #2b2b2b; --gris: #6b6b6b;
+  --bord: #d9d4cc; --fond: #faf8f4; --erreur: #a33a2b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--fond); color: var(--texte);
+  font: 17px/1.5 Georgia, "Times New Roman", serif;
+}
+button {
+  font: inherit; font-size: 16px; padding: 11px 20px; border-radius: 6px;
+  border: 1px solid var(--vert); background: var(--vert); color: #fff; cursor: pointer;
+}
+button.secondaire { background: #fff; color: var(--vert); }
+button:disabled { opacity: .6; cursor: wait; }
+a.bouton {
+  display: inline-block; text-decoration: none; font-size: 16px; padding: 11px 20px; border-radius: 6px;
+  border: 1px solid var(--vert); background: var(--vert); color: #fff;
+}
+a.bouton.secondaire { background: #fff; color: var(--vert); }
+a.bouton svg { width: 20px; height: 20px; vertical-align: -4px; margin-right: 8px; fill: currentColor; }
